@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "OdakGuard IoT",
+    "slug": "odakguard-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.odakguard.mobile"
+    },
+    "android": {
+      "package": "com.odakguard.mobile",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#090D16"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
