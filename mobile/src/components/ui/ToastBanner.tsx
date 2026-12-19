@@ -3,11 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
-import { useToast, type ToastVariant } from '../../context/ToastContext';
+import { useToastState, type ToastVariant } from '../../context/ToastContext';
 import { RADIUS } from '../../theme/tokens';
 
-export function ToastBanner() {
-  const { toasts, dismissToast } = useToast();
+export const ToastBanner = React.memo(function ToastBanner() {
+  const { toasts, dismissToast } = useToastState();
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -86,7 +86,7 @@ export function ToastBanner() {
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   overlay: {

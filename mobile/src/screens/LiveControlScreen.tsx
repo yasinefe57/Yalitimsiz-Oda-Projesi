@@ -1,252 +1,68 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { RefreshCw, Settings, WifiOff } from 'lucide-react-native';
+import { Bell, RefreshCw, Settings, WifiOff } from 'lucide-react-native';
 import { InterruptionAlertList } from '../components/control/InterruptionAlertList';
 import { LedModeToggleCard } from '../components/control/LedModeToggleCard';
 import { SensorBadgesRow } from '../components/control/SensorBadgesRow';
 import { SessionTimerCard } from '../components/control/SessionTimerCard';
 import { EmptyState } from '../components/ui/EmptyState';
 import { GlassCard } from '../components/ui/GlassCard';
+import { useLiveRoom } from '../context/LiveRoomContext';
+import { useNotifications } from '../context/NotificationsContext';
 import { useServerConfig } from '../context/ServerConfigContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { useOdakSocket } from '../hooks/useOdakSocket';
-import { ApiError } from '../lib/apiClient';
 import { RADIUS } from '../theme/tokens';
-import type {
-  FocusSession,
-  InterruptionLog,
-  RoomMode,
-  RoomState,
-  SensorReading,
-  WsConnectionStatus,
-  WsServerEvent,
-} from '../types/api';
 
 interface LiveControlScreenProps {
   onOpenSettings: () => void;
-  onSocketStatusChange?: (status: WsConnectionStatus) => void;
 }
 
-export function LiveControlScreen({
+export const LiveControlScreen = React.memo(function LiveControlScreen({
   onOpenSettings,
-  onSocketStatusChange,
 }: LiveControlScreenProps) {
   const { palette } = useTheme();
-  const { config, isHydrated, apiClient } = useServerConfig();
+  const { config } = useServerConfig();
   const { showToast } = useToast();
+  const { permissionStatus, requestPermissions } = useNotifications();
+  const {
+    roomState,
+    activeSession,
+    latestSensor,
+    interruptions,
+    loading,
+    refreshing,
+    togglingLed,
+    mutatingSession,
+    fetchError,
+    wsStatus,
+    reconnectAttempt,
+    refreshAll,
+    toggleMode,
+    startSession,
+    stopSession,
+  } = useLiveRoom();
 
-  const [roomState, setRoomState] = useState<RoomState | null>(null);
-  const [activeSession, setActiveSession] = useState<FocusSession | null>(null);
-  const [latestSensor, setLatestSensor] = useState<SensorReading | null>(null);
-  const [interruptions, setInterruptions] = useState<InterruptionLog[]>([]);
+  const showOfflineBanner =
+    wsStatus === 'reconnecting' || wsStatus === 'disconnected' || !!fetchError;
+  const showPermissionPrompt = permissionStatus === 'undetermined';
 
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [togglingLed, setTogglingLed] = useState(false);
-  const [mutatingSession, setMutatingSession] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-
-  const loadSnapshot = useCallback(
-    async (silent = false) => {
-      if (!silent) {
-        setLoading(true);
-      }
-      setFetchError(null);
-
-      try {
-        const [room, sessions, sensor, recentInterruptions] = await Promise.all([
-          apiClient.getRoomState(),
-          apiClient.listSessions({ activeOnly: true, limit: 1 }),
-          apiClient.getLatestSensor(),
-          apiClient.listInterruptions({ limit: 10 }),
-        ]);
-
-        setRoomState(room);
-        setActiveSession(sessions[0] ?? null);
-        setLatestSensor(sensor);
-        setInterruptions(recentInterruptions);
-      } catch (err) {
-        const message =
-          err instanceof ApiError
-            ? err.detail
-            : err instanceof Error
-              ? err.message
-              : 'Sunucuya bağlanılamadı.';
-        setFetchError(message);
-        if (!silent) {
-          showToast({
-            title: 'Veri Alınamadı',
-            message,
-            variant: 'error',
-          });
-        }
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [apiClient, showToast],
-  );
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    loadSnapshot(false);
-  }, [isHydrated, loadSnapshot]);
-
-  const handleWsEvent = useCallback(
-    (event: WsServerEvent) => {
-      switch (event.type) {
-        case 'room_state_updated':
-          setRoomState(event.data);
-          break;
-        case 'sensor_reading':
-          setLatestSensor(event.data);
-          break;
-        case 'interruption_detected':
-          setInterruptions((prev) => {
-            if (prev.some((item) => item.id === event.data.id)) {
-              return prev;
-            }
-            return [event.data, ...prev].slice(0, 15);
-          });
-          setActiveSession((prev) =>
-            prev && prev.id === event.data.session_id
-              ? { ...prev, interruption_count: prev.interruption_count + 1 }
-              : prev,
-          );
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-          showToast({
-            title:
-              event.data.type === 'knock'
-                ? 'Kapı Tıklaması Algılandı'
-                : event.data.type === 'noise'
-                  ? 'Yüksek Gürültü Uyarısı'
-                  : 'Ortam Işığı Değişti',
-            message: event.data.details ?? `Şiddet: ${event.data.severity}/5`,
-            variant: 'warning',
-          });
-          break;
-        case 'session_started':
-          setActiveSession(event.data);
-          break;
-        case 'session_stopped':
-          setActiveSession((prev) => (prev?.id === event.data.id ? null : prev));
-          break;
-        default:
-          break;
-      }
-    },
-    [showToast],
-  );
-
-  const { status: wsStatus, reconnectAttempt, reconnectNow } = useOdakSocket({
-    config,
-    enabled: isHydrated,
-    onEvent: handleWsEvent,
-    onStatusChange: onSocketStatusChange,
-  });
-
-  const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    loadSnapshot(true);
-    if (wsStatus !== 'connected') {
-      reconnectNow();
+  const handleEnableNotifications = async () => {
+    const status = await requestPermissions();
+    if (status === 'granted') {
+      showToast({
+        title: 'Bildirimler Aktif',
+        message: 'Odak modundayken kapı tıklaması ve yüksek kesintilerde uyarı alacaksınız.',
+        variant: 'success',
+      });
+    } else if (status === 'denied') {
+      showToast({
+        title: 'Bildirim İzni Reddedildi',
+        message: 'Cihaz ayarlarından OdakGuard bildirim iznini sonradan açabilirsiniz.',
+        variant: 'warning',
+      });
     }
-  }, [loadSnapshot, reconnectNow, wsStatus]);
-
-  const handleToggleMode = useCallback(
-    async (nextMode: RoomMode) => {
-      setTogglingLed(true);
-      try {
-        const updated = await apiClient.updateRoomState({
-          status: nextMode,
-          led_color: nextMode === 'FOCUS' ? 'RED' : 'GREEN',
-        });
-        setRoomState(updated);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        showToast({
-          title: nextMode === 'FOCUS' ? 'Odak Modu Aktif' : 'Müsait Modu Aktif',
-          message:
-            nextMode === 'FOCUS'
-              ? 'Kapı dışı LED KIRMIZI olarak güncellendi.'
-              : 'Kapı dışı LED YEŞİL olarak güncellendi.',
-          variant: 'success',
-        });
-      } catch (err) {
-        const message = err instanceof ApiError ? err.detail : 'LED durumu güncellenemedi.';
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-        showToast({
-          title: 'Mod Değiştirilemedi',
-          message,
-          variant: 'error',
-        });
-      } finally {
-        setTogglingLed(false);
-      }
-    },
-    [apiClient, showToast],
-  );
-
-  const handleStartSession = useCallback(
-    async (targetMinutes: number) => {
-      setMutatingSession(true);
-      try {
-        const session = await apiClient.createSession({
-          target_duration_minutes: targetMinutes,
-          mode: 'pomodoro',
-        });
-        setActiveSession(session);
-        const updatedRoom = await apiClient.getRoomState();
-        setRoomState(updatedRoom);
-        showToast({
-          title: 'Odak Seansı Başladı',
-          message: `${targetMinutes} dakikalık odak seansı aktif.`,
-          variant: 'success',
-        });
-      } catch (err) {
-        const message = err instanceof ApiError ? err.detail : 'Seans başlatılamadı.';
-        showToast({
-          title: 'Seans Hatası',
-          message,
-          variant: 'error',
-        });
-      } finally {
-        setMutatingSession(false);
-      }
-    },
-    [apiClient, showToast],
-  );
-
-  const handleStopSession = useCallback(
-    async (sessionId: number) => {
-      setMutatingSession(true);
-      try {
-        await apiClient.stopSession(sessionId);
-        setActiveSession(null);
-        const updatedRoom = await apiClient.getRoomState();
-        setRoomState(updatedRoom);
-        showToast({
-          title: 'Seans Tamamlandı',
-          message: 'Odak seansı kaydedildi ve oda müsait moduna geçti.',
-          variant: 'info',
-        });
-      } catch (err) {
-        const message = err instanceof ApiError ? err.detail : 'Seans durdurulamadı.';
-        showToast({
-          title: 'Seans Durdurulamadı',
-          message,
-          variant: 'error',
-        });
-      } finally {
-        setMutatingSession(false);
-      }
-    },
-    [apiClient, showToast],
-  );
-
-  const showOfflineBanner = wsStatus === 'reconnecting' || wsStatus === 'disconnected' || !!fetchError;
+  };
 
   return (
     <ScrollView
@@ -255,7 +71,7 @@ export function LiveControlScreen({
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          onRefresh={handleRefresh}
+          onRefresh={refreshAll}
           tintColor={palette.accent}
         />
       }
@@ -277,10 +93,9 @@ export function LiveControlScreen({
           </View>
           <View style={styles.bannerActions}>
             <Pressable
-              onPress={() => {
-                reconnectNow();
-                loadSnapshot(true);
-              }}
+              onPress={refreshAll}
+              accessibilityRole="button"
+              accessibilityLabel="Bağlantıyı yenile"
               style={[
                 styles.bannerBtn,
                 { backgroundColor: palette.accentSoft, borderColor: palette.accent },
@@ -291,6 +106,8 @@ export function LiveControlScreen({
             </Pressable>
             <Pressable
               onPress={onOpenSettings}
+              accessibilityRole="button"
+              accessibilityLabel="Sunucu ayarlarını aç"
               style={[
                 styles.bannerBtn,
                 { backgroundColor: palette.surfaceElevated, borderColor: palette.borderGlass },
@@ -300,6 +117,38 @@ export function LiveControlScreen({
               <Text style={[styles.bannerBtnText, { color: palette.textSecondary }]}>
                 Sunucu Ayarları
               </Text>
+            </Pressable>
+          </View>
+        </GlassCard>
+      ) : null}
+
+      {showPermissionPrompt ? (
+        <GlassCard accentBorderColor={palette.accent} style={styles.bannerCard}>
+          <View style={styles.bannerRow}>
+            <Bell size={18} color={palette.accent} />
+            <View style={styles.bannerTextWrap}>
+              <Text style={[styles.bannerTitle, { color: palette.textPrimary }]}>
+                Anlık Kesinti Bildirimlerini Açın
+              </Text>
+              <Text style={[styles.bannerSub, { color: palette.textSecondary }]}>
+                Odak modunda kapı tıklaması veya yüksek gürültü algılandığında anında haberdar olun.
+              </Text>
+            </View>
+          </View>
+          <View style={styles.bannerActions}>
+            <Pressable
+              onPress={() => {
+                void handleEnableNotifications();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Bildirimlere izin ver"
+              style={[
+                styles.bannerBtn,
+                { backgroundColor: palette.accent, borderColor: palette.accent },
+              ]}
+            >
+              <Bell size={13} color="#FFFFFF" />
+              <Text style={[styles.bannerBtnText, { color: '#FFFFFF' }]}>İzin Ver</Text>
             </Pressable>
           </View>
         </GlassCard>
@@ -322,7 +171,7 @@ export function LiveControlScreen({
             loading={loading}
             toggling={togglingLed}
             disabled={!roomState && !!fetchError}
-            onToggleMode={handleToggleMode}
+            onToggleMode={toggleMode}
           />
 
           <SessionTimerCard
@@ -330,8 +179,8 @@ export function LiveControlScreen({
             loading={loading}
             mutating={mutatingSession}
             disabled={!roomState && !!fetchError}
-            onStartSession={handleStartSession}
-            onStopSession={handleStopSession}
+            onStartSession={startSession}
+            onStopSession={stopSession}
           />
 
           <SensorBadgesRow reading={latestSensor} loading={loading} />
@@ -341,7 +190,7 @@ export function LiveControlScreen({
       )}
     </ScrollView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -379,8 +228,9 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderRadius: RADIUS.full,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 40,
   },
   bannerBtnText: {
     fontSize: 12,

@@ -13,10 +13,20 @@
     "android": {
       "package": "com.odakguard.mobile",
       "usesCleartextTraffic": true,
+      "permissions": ["POST_NOTIFICATIONS", "VIBRATE"],
       "adaptiveIcon": {
         "backgroundColor": "#090D16"
       }
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#F43F5E",
+          "defaultChannel": "odakguard-interruptions"
+        }
+      ]
+    ],
     "web": {
       "bundler": "metro"
     }

@@ -6,25 +6,32 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
+  Bell,
+  BellRing,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
+  Moon,
+  Palette,
   Radio,
   RotateCcw,
   Save,
   Server,
   ShieldAlert,
+  Sun,
   Wifi,
 } from 'lucide-react-native';
 import { GlassCard } from '../components/ui/GlassCard';
-import { StatusBadge } from '../components/ui/StatusBadge';
+import { StatusBadge, type StatusTone } from '../components/ui/StatusBadge';
+import { useNotifications } from '../context/NotificationsContext';
 import { useServerConfig } from '../context/ServerConfigContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -43,9 +50,18 @@ interface ServerSettingsScreenProps {
   onConnected?: () => void;
 }
 
-export function ServerSettingsScreen({ onConnected }: ServerSettingsScreenProps) {
-  const { palette } = useTheme();
+export const ServerSettingsScreen = React.memo(function ServerSettingsScreen({
+  onConnected,
+}: ServerSettingsScreenProps) {
+  const { palette, mode, setMode } = useTheme();
   const { config, saveConfig, resetConfig } = useServerConfig();
+  const {
+    enabled: notificationsEnabled,
+    permissionStatus,
+    requestPermissions,
+    setEnabled: setNotificationsEnabled,
+    sendTestNotification,
+  } = useNotifications();
   const { showToast } = useToast();
 
   const [serverUrl, setServerUrl] = useState(config.serverUrl);
@@ -152,6 +168,41 @@ export function ServerSettingsScreen({ onConnected }: ServerSettingsScreenProps)
       variant: 'info',
     });
   }, [resetConfig, showToast]);
+
+  const handleToggleNotifications = useCallback(
+    async (next: boolean) => {
+      Haptics.selectionAsync().catch(() => {});
+      await setNotificationsEnabled(next);
+    },
+    [setNotificationsEnabled],
+  );
+
+  const handleSendTestNotification = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const sent = await sendTestNotification();
+    if (sent) {
+      showToast({
+        title: 'Test Bildirimi Gönderildi',
+        message: 'Android/iOS bildirim tepsisini kontrol edin.',
+        variant: 'success',
+      });
+    } else {
+      showToast({
+        title: 'Bildirim Gönderilemedi',
+        message: 'Bildirim izni verilmedi veya cihaz desteklemiyor.',
+        variant: 'warning',
+      });
+    }
+  }, [sendTestNotification, showToast]);
+
+  const permBadge: { label: string; tone: StatusTone } =
+    permissionStatus === 'granted'
+      ? { label: 'İZİN VERİLDİ', tone: 'available' }
+      : permissionStatus === 'denied'
+        ? { label: 'REDDEDİLDİ', tone: 'focus' }
+        : permissionStatus === 'unsupported'
+          ? { label: 'DESTEKSİZ', tone: 'neutral' }
+          : { label: 'İZİN BEKLİYOR', tone: 'warning' };
 
   return (
     <KeyboardAvoidingView
@@ -448,6 +499,149 @@ export function ServerSettingsScreen({ onConnected }: ServerSettingsScreenProps)
           </Pressable>
         </View>
 
+        <GlassCard style={styles.cardGap}>
+          <View style={styles.prefHeaderRow}>
+            <View style={styles.sectionHeader}>
+              <Bell size={18} color={palette.statusFocus} />
+              <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                Kesinti Bildirimleri
+              </Text>
+            </View>
+            <StatusBadge label={permBadge.label} tone={permBadge.tone} compact />
+          </View>
+
+          <View style={styles.switchRow}>
+            <View style={styles.switchCopy}>
+              <Text style={[styles.switchTitle, { color: palette.textPrimary }]}>
+                Odak Modu Anlık Uyarıları
+              </Text>
+              <Text style={[styles.switchDesc, { color: palette.textSecondary }]}>
+                Kapı tıklaması veya yüksek şiddetli kesintilerde yerel bildirim gönder.
+              </Text>
+            </View>
+            <Switch
+              value={notificationsEnabled && permissionStatus === 'granted'}
+              onValueChange={(val) => {
+                void handleToggleNotifications(val);
+              }}
+              trackColor={{ false: palette.surfaceElevated, true: palette.accentSoft }}
+              thumbColor={
+                notificationsEnabled && permissionStatus === 'granted'
+                  ? palette.accent
+                  : palette.textMuted
+              }
+              accessibilityLabel="Odak modu yerel bildirimlerini aç veya kapat"
+            />
+          </View>
+
+          <View style={styles.notifActionsRow}>
+            {permissionStatus !== 'granted' && permissionStatus !== 'unsupported' ? (
+              <Pressable
+                onPress={() => {
+                  void requestPermissions();
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.smallActionBtn,
+                  {
+                    backgroundColor: palette.accentSoft,
+                    borderColor: palette.accent,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Bell size={14} color={palette.accent} />
+                <Text style={[styles.smallActionText, { color: palette.accent }]}>İzin İste</Text>
+              </Pressable>
+            ) : null}
+
+            <Pressable
+              onPress={() => {
+                void handleSendTestNotification();
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.smallActionBtn,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderGlassStrong,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <BellRing size={14} color={palette.textPrimary} />
+              <Text style={[styles.smallActionText, { color: palette.textPrimary }]}>
+                Test Bildirimi Gönder
+              </Text>
+            </Pressable>
+          </View>
+        </GlassCard>
+
+        <GlassCard style={styles.cardGap}>
+          <View style={styles.sectionHeader}>
+            <Palette size={18} color={palette.accent} />
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Görünüm Teması
+            </Text>
+          </View>
+
+          <View style={styles.themeSelectorRow}>
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setMode('dark');
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === 'dark' }}
+              style={[
+                styles.themeOption,
+                {
+                  backgroundColor:
+                    mode === 'dark' ? palette.accentSoft : palette.surfaceElevated,
+                  borderColor: mode === 'dark' ? palette.accent : palette.borderGlass,
+                },
+              ]}
+            >
+              <Moon size={16} color={mode === 'dark' ? palette.accent : palette.textSecondary} />
+              <Text
+                style={[
+                  styles.themeOptionLabel,
+                  { color: mode === 'dark' ? palette.accent : palette.textSecondary },
+                ]}
+              >
+                Focus Dark
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setMode('light');
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === 'light' }}
+              style={[
+                styles.themeOption,
+                {
+                  backgroundColor:
+                    mode === 'light' ? palette.accentSoft : palette.surfaceElevated,
+                  borderColor: mode === 'light' ? palette.accent : palette.borderGlass,
+                },
+              ]}
+            >
+              <Sun size={16} color={mode === 'light' ? palette.accent : palette.textSecondary} />
+              <Text
+                style={[
+                  styles.themeOptionLabel,
+                  { color: mode === 'light' ? palette.accent : palette.textSecondary },
+                ]}
+              >
+                Daylight
+              </Text>
+            </Pressable>
+          </View>
+        </GlassCard>
+
         <GlassCard elevated style={styles.tipCard}>
           <View style={styles.sectionHeader}>
             <Radio size={16} color={palette.statusAvailable} />
@@ -463,7 +657,7 @@ export function ServerSettingsScreen({ onConnected }: ServerSettingsScreenProps)
       </ScrollView>
     </KeyboardAvoidingView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -633,5 +827,68 @@ const styles = StyleSheet.create({
   tipBody: {
     fontSize: 12,
     lineHeight: 18,
+  },
+  prefHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  switchCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  switchTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  switchDesc: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  notifActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  smallActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 42,
+  },
+  smallActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  themeSelectorRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  themeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingVertical: 12,
+    minHeight: 48,
+  },
+  themeOptionLabel: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

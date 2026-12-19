@@ -1,4 +1,5 @@
 import type {
+  AnalyticsSummary,
   ConnectionTestResult,
   FocusSession,
   FocusSessionCreatePayload,
@@ -6,10 +7,13 @@ import type {
   HealthResponse,
   InterruptionLog,
   InterruptionType,
+  RecommendationsResponse,
   RoomState,
   RoomStateUpdatePayload,
   SensorReading,
   ServerConfig,
+  TrendPeriod,
+  TrendsResponse,
 } from '../types/api';
 import { buildApiBaseUrl } from './serverUrl';
 
@@ -164,6 +168,19 @@ export function createApiClient(config: ServerConfig) {
       if (params?.offset !== undefined) pairs.push(`offset=${params.offset}`);
       const qs = pairs.length > 0 ? `?${pairs.join('&')}` : '';
       return request<InterruptionLog[]>(`/interruptions${qs}`);
+    },
+
+    getAnalyticsSummary(days?: number): Promise<AnalyticsSummary> {
+      const qs = days !== undefined ? `?days=${days}` : '';
+      return request<AnalyticsSummary>(`/analytics/summary${qs}`);
+    },
+
+    getAnalyticsTrends(period: TrendPeriod = 'weekly', days = 28): Promise<TrendsResponse> {
+      return request<TrendsResponse>(`/analytics/trends?period=${period}&days=${days}`);
+    },
+
+    getAnalyticsRecommendations(days = 30): Promise<RecommendationsResponse> {
+      return request<RecommendationsResponse>(`/analytics/recommendations?days=${days}`);
     },
 
     async testConnection(): Promise<ConnectionTestResult> {

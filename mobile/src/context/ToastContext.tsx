@@ -16,13 +16,17 @@ export interface ShowToastOptions {
   durationMs?: number;
 }
 
-export interface ToastContextValue {
-  toasts: ToastItem[];
+export interface ToastActionsContextValue {
   showToast: (options: ShowToastOptions) => void;
   dismissToast: (id: string) => void;
 }
 
-const ToastContext = createContext<ToastContextValue | null>(null);
+export interface ToastContextValue extends ToastActionsContextValue {
+  toasts: ToastItem[];
+}
+
+const ToastStateContext = createContext<ToastItem[] | null>(null);
+const ToastActionsContext = createContext<ToastActionsContextValue | null>(null);
 
 const DEFAULT_DURATION_MS = 3800;
 
@@ -61,18 +65,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<ToastContextValue>(
-    () => ({ toasts, showToast, dismissToast }),
-    [toasts, showToast, dismissToast],
+  const actions = useMemo<ToastActionsContextValue>(
+    () => ({ showToast, dismissToast }),
+    [showToast, dismissToast],
   );
 
-  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
+  return (
+    <ToastActionsContext.Provider value={actions}>
+      <ToastStateContext.Provider value={toasts}>{children}</ToastStateContext.Provider>
+    </ToastActionsContext.Provider>
+  );
 }
 
-export function useToast(): ToastContextValue {
-  const ctx = useContext(ToastContext);
+/**
+ * Returns stable toast action dispatchers without subscribing to toast list state changes.
+ */
+export function useToast(): ToastActionsContextValue {
+  const ctx = useContext(ToastActionsContext);
   if (!ctx) {
     throw new Error('useToast must be used within a ToastProvider');
   }
   return ctx;
+}
+
+/**
+ * Subscribes to active toast items (used by ToastBanner).
+ */
+export function useToastState(): ToastContextValue {
+  const toasts = useContext(ToastStateContext);
+  const actions = useContext(ToastActionsContext);
+  if (!toasts || !actions) {
+    throw new Error('useToastState must be used within a ToastProvider');
+  }
+  return { toasts, ...actions };
 }
