@@ -1,16 +1,48 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
-import { Moon, RefreshCw, Shield, Sun, Wifi, WifiOff } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  LayoutGrid,
+  Moon,
+  RefreshCw,
+  Shield,
+  Sliders,
+  Sun,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { useTheme } from '../../context/themeContext';
 import type { WsConnectionStatus } from '../../types/api';
 import { StatusBadge } from '../ui/StatusBadge';
 
+export type DashboardView = 'all' | 'live' | 'analytics';
+
 export interface TopNavProps {
   wsStatus: WsConnectionStatus;
   reconnectAttempt: number;
+  activeView: DashboardView;
+  isSimulatorMode: boolean;
+  onChangeView: (view: DashboardView) => void;
+  onOpenSimulator: () => void;
   onReconnect: () => void;
 }
 
-export function TopNav({ wsStatus, reconnectAttempt, onReconnect }: TopNavProps) {
+const VIEW_ITEMS: Array<{ id: DashboardView; label: string; icon: typeof LayoutGrid }> = [
+  { id: 'all', label: 'Genel', icon: LayoutGrid },
+  { id: 'live', label: 'Canlı', icon: Activity },
+  { id: 'analytics', label: 'Analitik', icon: BarChart3 },
+];
+
+export const TopNav = memo(function TopNav({
+  wsStatus,
+  reconnectAttempt,
+  activeView,
+  isSimulatorMode,
+  onChangeView,
+  onOpenSimulator,
+  onReconnect,
+}: TopNavProps) {
   const { isDark, toggleTheme } = useTheme();
 
   const wsBadge =
@@ -27,8 +59,8 @@ export function TopNav({ wsStatus, reconnectAttempt, onReconnect }: TopNavProps)
           : { variant: 'focus' as const, label: 'Bağlantı Kesildi', pulse: false };
 
   return (
-    <header className="glass-panel sticky top-0 z-30 border-x-0 border-t-0">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+    <header className="glass-panel sticky top-0 z-30 border-x-0 border-t-0 print:hidden">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <div
             className="flex h-10 w-10 items-center justify-center rounded-xl"
@@ -64,7 +96,37 @@ export function TopNav({ wsStatus, reconnectAttempt, onReconnect }: TopNavProps)
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        {/* View Switcher */}
+        <nav
+          aria-label="Görünüm seçici"
+          className="order-3 flex w-full items-center justify-center rounded-xl p-1 sm:order-2 sm:w-auto"
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            border: '1px solid var(--border-glass)',
+          }}
+        >
+          {VIEW_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangeView(item.id)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:flex-initial"
+                style={{
+                  backgroundColor: active ? 'var(--accent)' : 'transparent',
+                  color: active ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="order-2 flex items-center gap-2 sm:order-3">
           <StatusBadge
             variant={wsBadge.variant}
             label={wsBadge.label}
@@ -95,6 +157,23 @@ export function TopNav({ wsStatus, reconnectAttempt, onReconnect }: TopNavProps)
             </button>
           ) : null}
 
+          {isSimulatorMode ? (
+            <button
+              type="button"
+              onClick={onOpenSimulator}
+              title="IoT Simülatör Çekmecesini Aç (Ctrl+Shift+S)"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                border: '1px solid var(--border-glass)',
+              }}
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Simülatör</span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={toggleTheme}
@@ -119,10 +198,10 @@ export function TopNav({ wsStatus, reconnectAttempt, onReconnect }: TopNavProps)
                 <Moon className="h-4 w-4 text-indigo-600" />
               )}
             </motion.span>
-            <span className="hidden sm:inline">{isDark ? 'Daylight' : 'Focus Dark'}</span>
+            <span className="hidden lg:inline">{isDark ? 'Daylight' : 'Focus Dark'}</span>
           </button>
         </div>
       </div>
     </header>
   );
-}
+});

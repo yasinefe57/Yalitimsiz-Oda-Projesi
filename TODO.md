@@ -11,7 +11,7 @@ Ses yalıtımı olmayan çalışma odaları için akıllı odak, kesinti ve LED 
 - [x] **Faz 2 — IoT Donanım Köprüsü & Akıllı Simülatör** → [faz-2.md](docs/phases/faz-2.md)
 - [x] **Faz 3 — Odak Analitik Motoru** → [faz-3.md](docs/phases/faz-3.md)
 - [x] **Faz 4 — Web: Tasarım Sistemi & Canlı Dashboard** → [faz-4.md](docs/phases/faz-4.md)
-- [ ] **Faz 5 — Web: İleri Analitik & Simülatör Kontrol Paneli** → [faz-5.md](docs/phases/faz-5.md)
+- [x] **Faz 5 — Web: İleri Analitik & Simülatör Kontrol Paneli** → [faz-5.md](docs/phases/faz-5.md)
 - [ ] **Faz 6 — Mobil: React Native Çekirdek & Canlı Kontrol** → [faz-6.md](docs/phases/faz-6.md)
 - [ ] **Faz 7 — Mobil: Analitik, Bildirimler & UI Cilası** → [faz-7.md](docs/phases/faz-7.md)
 - [ ] **Faz 8 — Uçtan Uca Test, Güvenlik/Hız Denetimi & APK Hazırlığı** → [faz-8.md](docs/phases/faz-8.md)

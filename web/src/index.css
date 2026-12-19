@@ -83,3 +83,19 @@
   background: var(--border-glass-strong);
   border-radius: 9999px;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  .glass-panel {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}
