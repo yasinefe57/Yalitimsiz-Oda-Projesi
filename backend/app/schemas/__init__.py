@@ -1,5 +1,17 @@
 """Strict Pydantic v2 request and response schemas."""
 
+from app.schemas.analytics import (
+    AnalyticsSummaryResponse,
+    HeatmapCell,
+    HeatmapResponse,
+    HourInterruptionSummary,
+    HourPerformance,
+    RecommendationItem,
+    RecommendationsResponse,
+    RecoveryStatsResponse,
+    TrendPoint,
+    TrendsResponse,
+)
 from app.schemas.health import HealthResponse
 from app.schemas.interruption import InterruptionCreate, InterruptionResponse
 from app.schemas.room_state import RoomStateResponse, RoomStateUpdate
@@ -19,13 +31,21 @@ from app.schemas.simulator import (
 )
 
 __all__ = [
+    "AnalyticsSummaryResponse",
     "FocusSessionCreate",
     "FocusSessionResponse",
     "FocusSessionStop",
     "FocusSessionUpdate",
     "HealthResponse",
+    "HeatmapCell",
+    "HeatmapResponse",
+    "HourInterruptionSummary",
+    "HourPerformance",
     "InterruptionCreate",
     "InterruptionResponse",
+    "RecommendationItem",
+    "RecommendationsResponse",
+    "RecoveryStatsResponse",
     "RoomStateResponse",
     "RoomStateUpdate",
     "SensorReadingCreate",
@@ -35,4 +55,6 @@ __all__ = [
     "SimulatorLightRequest",
     "SimulatorNoiseRequest",
     "SimulatorStatusResponse",
+    "TrendPoint",
+    "TrendsResponse",
 ]
