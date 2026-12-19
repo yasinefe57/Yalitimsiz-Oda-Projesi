@@ -7,7 +7,7 @@ Ses yalıtımı olmayan çalışma odaları için akıllı odak, kesinti ve LED 
 ## Faz Durumu
 
 - [x] **Faz 0 — Kurulum & Mimari** → [faz-0.md](docs/phases/faz-0.md)
-- [ ] **Faz 1 — Backend Çekirdeği & Güvenlik** → [faz-1.md](docs/phases/faz-1.md)
+- [x] **Faz 1 — Backend Çekirdeği & Güvenlik** → [faz-1.md](docs/phases/faz-1.md)
 - [ ] **Faz 2 — IoT Donanım Köprüsü & Akıllı Simülatör** → [faz-2.md](docs/phases/faz-2.md)
 - [ ] **Faz 3 — Odak Analitik Motoru** → [faz-3.md](docs/phases/faz-3.md)
 - [ ] **Faz 4 — Web: Tasarım Sistemi & Canlı Dashboard** → [faz-4.md](docs/phases/faz-4.md)
