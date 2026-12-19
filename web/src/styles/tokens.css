@@ -1,0 +1,84 @@
+:root,
+[data-theme='dark'] {
+  --bg-canvas: #090d16;
+  --bg-canvas-radial-1: rgba(99, 102, 241, 0.14);
+  --bg-canvas-radial-2: rgba(244, 63, 94, 0.1);
+  --bg-canvas-radial-3: rgba(16, 185, 129, 0.08);
+
+  --surface-glass: rgba(17, 24, 39, 0.72);
+  --surface-glass-hover: rgba(23, 33, 54, 0.82);
+  --surface-elevated: rgba(30, 41, 59, 0.65);
+  --border-glass: rgba(148, 163, 184, 0.16);
+  --border-glass-strong: rgba(148, 163, 184, 0.28);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --status-focus: #f43f5e;
+  --status-focus-soft: rgba(244, 63, 94, 0.16);
+  --status-focus-glow: rgba(244, 63, 94, 0.35);
+
+  --status-available: #10b981;
+  --status-available-soft: rgba(16, 185, 129, 0.16);
+  --status-available-glow: rgba(16, 185, 129, 0.35);
+
+  --status-warning: #f59e0b;
+  --status-warning-soft: rgba(245, 158, 11, 0.16);
+
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.18);
+  --accent-hover: #818cf8;
+
+  --chart-grid: rgba(148, 163, 184, 0.12);
+  --chart-axis: #94a3b8;
+  --chart-tooltip-bg: rgba(15, 23, 42, 0.94);
+
+  --shadow-glass: 0 12px 32px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --skeleton-base: rgba(148, 163, 184, 0.12);
+  --skeleton-shimmer: rgba(148, 163, 184, 0.22);
+
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-canvas: #f4f7fb;
+  --bg-canvas-radial-1: rgba(79, 70, 229, 0.08);
+  --bg-canvas-radial-2: rgba(225, 29, 72, 0.06);
+  --bg-canvas-radial-3: rgba(5, 150, 105, 0.06);
+
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --surface-glass-hover: rgba(255, 255, 255, 0.92);
+  --surface-elevated: rgba(241, 245, 249, 0.85);
+  --border-glass: rgba(15, 23, 42, 0.1);
+  --border-glass-strong: rgba(15, 23, 42, 0.18);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --status-focus: #e11d48;
+  --status-focus-soft: rgba(225, 29, 72, 0.12);
+  --status-focus-glow: rgba(225, 29, 72, 0.25);
+
+  --status-available: #059669;
+  --status-available-soft: rgba(5, 150, 105, 0.12);
+  --status-available-glow: rgba(5, 150, 105, 0.25);
+
+  --status-warning: #d97706;
+  --status-warning-soft: rgba(217, 119, 6, 0.14);
+
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent-hover: #4338ca;
+
+  --chart-grid: rgba(15, 23, 42, 0.08);
+  --chart-axis: #475569;
+  --chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+
+  --shadow-glass: 0 10px 28px -8px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --skeleton-base: rgba(15, 23, 42, 0.08);
+  --skeleton-shimmer: rgba(15, 23, 42, 0.15);
+
+  color-scheme: light;
+}
