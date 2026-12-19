@@ -53,7 +53,10 @@ def client_factory() -> Generator[Callable[..., TestClient], None, None]:
             finally:
                 db.close()
 
-        app = create_app(settings_override=settings)
+        app = create_app(
+            settings_override=settings,
+            session_factory=testing_session_local,
+        )
         app.dependency_overrides[get_db] = override_get_db
 
         test_client = TestClient(app)

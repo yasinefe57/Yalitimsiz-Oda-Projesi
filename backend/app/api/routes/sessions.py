@@ -2,12 +2,13 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import verify_api_key
 from app.db.database import get_db
+from app.hardware.base import HardwareBridgeBase
 from app.models import FocusSession, LedColor, RoomMode, RoomState
 from app.schemas import (
     FocusSessionCreate,
@@ -49,9 +50,18 @@ def _sync_room_state(
     return state
 
 
+async def _sync_hardware_mode(request: Request, mode: RoomMode) -> None:
+    hardware_bridge: HardwareBridgeBase | None = getattr(
+        request.app.state, "hardware_bridge", None
+    )
+    if hardware_bridge is not None:
+        await hardware_bridge.send_mode(mode)
+
+
 @router.post("/sessions", response_model=FocusSessionResponse, status_code=status.HTTP_201_CREATED)
 async def create_session(
     payload: FocusSessionCreate,
+    request: Request,
     db: Session = Depends(get_db),  # noqa: B008
 ) -> FocusSession:
     """Start a new focus session and switch room state to FOCUS."""
@@ -82,6 +92,7 @@ async def create_session(
     db.refresh(session_obj)
     db.refresh(room_state)
 
+    await _sync_hardware_mode(request, RoomMode.FOCUS)
     await ws_manager.broadcast(
         "session_started",
         FocusSessionResponse.model_validate(session_obj).model_dump(mode="json"),
@@ -148,6 +159,7 @@ def update_session(
 @router.post("/sessions/{session_id}/stop", response_model=FocusSessionResponse)
 async def stop_session(
     session_id: int,
+    request: Request,
     payload: FocusSessionStop | None = None,
     db: Session = Depends(get_db),  # noqa: B008
 ) -> FocusSession:
@@ -186,6 +198,7 @@ async def stop_session(
     )
     if room_state_changed and room_state is not None:
         db.refresh(room_state)
+        await _sync_hardware_mode(request, RoomMode.AVAILABLE)
         await ws_manager.broadcast(
             "room_state_updated",
             RoomStateResponse.model_validate(room_state).model_dump(mode="json"),
@@ -197,6 +210,7 @@ async def stop_session(
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_session(
     session_id: int,
+    request: Request,
     db: Session = Depends(get_db),  # noqa: B008
 ) -> Response:
     """Delete a focus session by ID."""
@@ -218,6 +232,7 @@ async def delete_session(
 
     if room_state_changed and room_state is not None:
         db.refresh(room_state)
+        await _sync_hardware_mode(request, RoomMode.AVAILABLE)
         await ws_manager.broadcast(
             "room_state_updated",
             RoomStateResponse.model_validate(room_state).model_dump(mode="json"),

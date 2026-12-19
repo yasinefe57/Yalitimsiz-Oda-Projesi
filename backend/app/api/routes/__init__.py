@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.routes import health, interruptions, room_state, sensors, sessions, ws
+from app.api.routes import health, interruptions, room_state, sensors, sessions, simulator, ws
 
 api_router = APIRouter()
 api_router.include_router(health.router, prefix="/api/v1", tags=["Health"])
@@ -12,4 +12,4 @@ api_router.include_router(interruptions.router, prefix="/api/v1", tags=["Interru
 api_router.include_router(sensors.router, prefix="/api/v1", tags=["Sensors"])
 api_router.include_router(ws.router, tags=["WebSocket"])
 
-__all__ = ["api_router"]
+__all__ = ["api_router", "simulator"]

@@ -2,11 +2,12 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.security import verify_api_key
 from app.db.database import get_db
+from app.hardware.base import HardwareBridgeBase
 from app.models import FocusSession, LedColor, RoomMode, RoomState
 from app.schemas import RoomStateResponse, RoomStateUpdate
 from app.ws.manager import ws_manager
@@ -39,9 +40,10 @@ def get_room_state(db: Session = Depends(get_db)) -> RoomState:  # noqa: B008
 @router.put("/room/state", response_model=RoomStateResponse)
 async def update_room_state(
     payload: RoomStateUpdate,
+    request: Request,
     db: Session = Depends(get_db),  # noqa: B008
 ) -> RoomState:
-    """Update room state, sync LED color, and broadcast change via WebSocket."""
+    """Update room state, sync LED color and hardware mode, and broadcast via WebSocket."""
     state = _get_or_create_room_state(db)
 
     if payload.active_session_id is not None:
@@ -64,6 +66,12 @@ async def update_room_state(
     state.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(state)
+
+    hardware_bridge: HardwareBridgeBase | None = getattr(
+        request.app.state, "hardware_bridge", None
+    )
+    if hardware_bridge is not None:
+        await hardware_bridge.send_mode(RoomMode(state.status))
 
     serialized = RoomStateResponse.model_validate(state).model_dump(mode="json")
     await ws_manager.broadcast("room_state_updated", serialized)

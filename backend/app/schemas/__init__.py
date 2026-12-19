@@ -10,6 +10,13 @@ from app.schemas.session import (
     FocusSessionStop,
     FocusSessionUpdate,
 )
+from app.schemas.simulator import (
+    SimulatorActionResponse,
+    SimulatorKnockRequest,
+    SimulatorLightRequest,
+    SimulatorNoiseRequest,
+    SimulatorStatusResponse,
+)
 
 __all__ = [
     "FocusSessionCreate",
@@ -23,4 +30,9 @@ __all__ = [
     "RoomStateUpdate",
     "SensorReadingCreate",
     "SensorReadingResponse",
+    "SimulatorActionResponse",
+    "SimulatorKnockRequest",
+    "SimulatorLightRequest",
+    "SimulatorNoiseRequest",
+    "SimulatorStatusResponse",
 ]
