@@ -14,7 +14,7 @@ Ses yalıtımı olmayan çalışma odaları için akıllı odak, kesinti ve LED 
 - [x] **Faz 5 — Web: İleri Analitik & Simülatör Kontrol Paneli** → [faz-5.md](docs/phases/faz-5.md)
 - [x] **Faz 6 — Mobil: React Native Çekirdek & Canlı Kontrol** → [faz-6.md](docs/phases/faz-6.md)
 - [x] **Faz 7 — Mobil: Analitik, Bildirimler & UI Cilası** → [faz-7.md](docs/phases/faz-7.md)
-- [ ] **Faz 8 — Uçtan Uca Test, Güvenlik/Hız Denetimi & APK Hazırlığı** → [faz-8.md](docs/phases/faz-8.md)
+- [x] **Faz 8 — Uçtan Uca Test, Güvenlik/Hız Denetimi & APK Hazırlığı** → [faz-8.md](docs/phases/faz-8.md)
 
 ## Referans Dokümanlar
 - [Geliştirme & Mimari Kuralları](docs/DEV_RULES.md)

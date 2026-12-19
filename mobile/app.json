@@ -2,19 +2,33 @@
   "expo": {
     "name": "OdakGuard IoT",
     "slug": "odakguard-mobile",
+    "scheme": "odakguard",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#090D16"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.odakguard.mobile"
     },
     "android": {
       "package": "com.odakguard.mobile",
+      "versionCode": 1,
       "usesCleartextTraffic": true,
-      "permissions": ["POST_NOTIFICATIONS", "VIBRATE"],
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#090D16"
       }
     },
